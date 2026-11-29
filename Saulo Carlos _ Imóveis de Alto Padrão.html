@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saulo Carlos | Imóveis de Alto Padrão</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<style>
+:root{color-scheme:light;--bg:#FAFAFA;--ink:#1E293B;--card:#fff;--line:#e5e7eb;--navy:#0F172A;--g:#C5A059;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0B1220;--ink:#E2E8F0;--card:#131C31;--line:#243049}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.serif{font-family:'Cormorant Garamond',Georgia,serif}
+.card{background:var(--card);border:1px solid var(--line)}
+.gold{color:var(--g)}.bg-gold{background:var(--g);color:#0F172A}
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.7rem 1.2rem;font-weight:600;font-size:.875rem;border-radius:2px;transition:filter .2s;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn-o{border:1px solid var(--g);color:var(--g)}
+.inp{width:100%;margin-top:.25rem;padding:.6rem .75rem;background:var(--bg);border:1px solid var(--line);border-radius:2px;color:var(--ink);font-size:.9rem}
+.inp:focus,.btn:focus-visible,button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.chip{padding:.35rem .8rem;border:1px solid var(--line);font-size:.8rem;cursor:pointer;border-radius:999px}
+.chip.on{background:var(--g);color:#0F172A;border-color:var(--g)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const h = htm.bind(React.createElement);
+const { useState, useEffect, useMemo } = React;
+const K = 'saulo-carlos-v1';
+const DIAS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const STATUS = ['Pendente','Confirmada','Realizada','Cancelada'];
+const brl = v => Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const uid = () => Math.random().toString(36).slice(2,9);
+const iso = n => { const x=new Date(); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); };
+const wa = (p,t) => 'https://wa.me/'+String(p||'').replace(/\D/g,'')+'?text='+encodeURIComponent(t);
+const fmtD = s => s ? s.split('-').reverse().join('/') : '';
+const ph = (a,b,t) => 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient></defs><rect width="800" height="560" fill="url(#g)"/><path d="M160 400V250l240-130 240 130v150z" fill="rgba(255,255,255,.14)"/><rect x="330" y="290" width="140" height="110" fill="rgba(255,255,255,.2)"/><text x="400" y="480" fill="rgba(255,255,255,.75)" font-family="Georgia" font-size="30" text-anchor="middle">'+t+'</text></svg>');
+const P = {bed:'M3 18v-7a2 2 0 012-2h14a2 2 0 012 2v7M3 15h18M7 9V6h10v3',bath:'M4 12h16v3a4 4 0 01-4 4H8a4 4 0 01-4-4zM6 12V6a2 2 0 014 0',car:'M5 16l1.5-5h11L19 16M4 16h16v3H4zM7 19v1M17 19v1',area:'M4 4h16v16H4zM4 12h8V4',pin:'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',x:'M6 6l12 12M18 6L6 18',plus:'M12 5v14M5 12h14',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',copy:'M8 8h12v12H8zM4 16V4h12',edit:'M4 20h4L19 9l-4-4L4 16z',check:'M5 12l5 5 9-10',wa:'M4 20l1.3-4A8 8 0 114 20zM9 9c0 3 3 6 6 6l1-2-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z',lock:'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'};
+const Ic = ({n,s=18}) => h`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d=${P[n]}/></svg>`;
+
+const seed = () => ({
+  profile:{name:'Saulo Carlos',creci:'CRECI-SP 000000-F',phone:'5511999999999',instagram:'@saulocarlos.imoveis',
+    headline:'Residências raras, apresentadas com discrição e curadoria.',
+    sub:'Especialista em imóveis de alto padrão e casas em condomínio fechado.',
+    bio:'Há mais de uma década conecto famílias a residências que combinam arquitetura, privacidade e valorização patrimonial. Cada imóvel do meu catálogo é visitado, avaliado e documentado antes de chegar até você.',
+    photo:ph('#0F172A','#334155','Saulo Carlos'),gold:'#C5A059',
+    msg:'Olá Saulo, vi o imóvel {imovel} no seu catálogo e gostaria de mais informações.'},
+  avail:{days:[1,2,3,4,5,6],hours:['09:00','10:00','11:00','14:00','15:00','16:00','17:00']},
+  props:[
+    {id:'p1',title:'Residência Contemporânea com Piscina Aquecida',type:'Casa em Condomínio',purpose:'Venda',price:6900000,hood:'Alphaville',city:'Barueri',beds:5,suites:4,baths:6,cars:6,area:620,badge:'Exclusividade',status:'Disponível',
+      desc:'Projeto assinado com pé-direito duplo, paisagismo integrado e vista permanente para a área verde do condomínio. Living em três ambientes, cozinha gourmet com ilha em quartzito, adega climatizada e suíte master com closet e banheira. Acabamentos importados e automação completa.',
+      amen:['Piscina aquecida','Área gourmet','Energia solar','Adega','Automação','Portaria 24h'],
+      photos:[ph('#1e3a5f','#0F172A','Fachada'),ph('#0e7490','#164e63','Piscina'),ph('#78716c','#44403c','Living')]},
+    {id:'p2',title:'Cobertura Duplex nos Jardins',type:'Apartamento',purpose:'Venda',price:8500000,hood:'Jardins',city:'São Paulo',beds:4,suites:4,baths:5,cars:4,area:380,badge:'Oportunidade',status:'Disponível',
+      desc:'Cobertura com terraço de 150 m², piscina privativa e vista panorâmica da cidade. Projeto de interiores completo, mobiliário planejado e acabamentos em mármore e madeira nobre. Prédio boutique com apenas um apartamento por andar.',
+      amen:['Piscina privativa','Terraço gourmet','Vista panorâmica','Segurança 24h','Spa'],
+      photos:[ph('#44403c','#1c1917','Terraço'),ph('#475569','#1e293b','Sala'),ph('#a16207','#713f12','Suíte')]},
+    {id:'p3',title:'Terreno Premium em Condomínio Fechado',type:'Terreno',purpose:'Venda',price:1800000,hood:'Granja Viana',city:'Cotia',beds:0,suites:0,baths:0,cars:0,area:1000,badge:'Oportunidade',status:'Reservado',
+      desc:'Lote plano de 1.000 m² em rua tranquila, topografia favorável e fundos para reserva ambiental. Projeto arquitetônico pré-aprovado pelo condomínio, com infraestrutura completa de energia e água.',
+      amen:['Lote plano','Reserva ambiental','Projeto aprovado','Lazer completo'],
+      photos:[ph('#3f6212','#14532d','Terreno'),ph('#65a30d','#365314','Vista')]},
+    {id:'p4',title:'Apartamento Alto Padrão no Itaim Bibi',type:'Alto Padrão',purpose:'Locação',price:28000,hood:'Itaim Bibi',city:'São Paulo',beds:3,suites:3,baths:4,cars:3,area:240,badge:'Exclusividade',status:'Disponível',
+      desc:'Apartamento mobiliado por escritório de arquitetura, varanda gourmet e cozinha integrada. Condomínio com lazer de clube, concierge e heliponto. Disponível para locação por contrato residencial de 30 meses.',
+      amen:['Mobiliado','Varanda gourmet','Concierge','Academia','Piscina coberta'],
+      photos:[ph('#334155','#0f172a','Sala'),ph('#92400e','#451a03','Varanda')]}
+  ],
+  appts:[
+    {id:'a1',propId:'p1',name:'Mariana Albuquerque',phone:'5511988887777',date:iso(2),time:'10:00',status:'Pendente',obs:'Solicitado pelo site',src:'site'},
+    {id:'a2',propId:'p2',name:'Roberto Fontes',phone:'5511977776666',date:iso(4),time:'15:00',status:'Confirmada',obs:'Confirmado por telefone',src:'manual'}
+  ]
+});
+
+function useStore(){
+  const [d,setD] = useState(() => { try{ const r=localStorage.getItem(K); if(r) return JSON.parse(r); }catch(e){} return seed(); });
+  useEffect(() => { try{ localStorage.setItem(K,JSON.stringify(d)); }catch(e){ console.warn('Armazenamento cheio ou indisponível'); } },[d]);
+  return [d,setD];
+}
+const slotsFor = (d,date) => {
+  if(!date) return [];
+  const wd = new Date(date+'T12:00').getDay();
+  if(!d.avail.days.includes(wd)) return [];
+  const taken = d.appts.filter(a=>a.date===date && a.status!=='Cancelada').map(a=>a.time);
+  return d.avail.hours.filter(t=>!taken.includes(t));
+};
+const readFiles = (files,cb) => [...files].forEach(f => { const r=new FileReader(); r.onload=()=>cb(r.result); r.readAsDataURL(f); });
+const Fld = ({l,children}) => h`<label class="block text-sm mb-3"><span class="opacity-70">${l}</span>${children}</label>`;
+
+function Gallery({imgs,tall,onZoom}){
+  const [i,setI] = useState(0);
+  const n = imgs.length; const cur = Math.min(i,n-1);
+  const go = (e,k) => { e.stopPropagation(); setI((cur+k+n)%n); };
+  return h`<div class=${'relative overflow-hidden bg-slate-800 '+(tall?'aspect-[4/3]':'aspect-[4/3]')} onClick=${onZoom}>
+    <img src=${imgs[cur]} alt="Foto do imóvel" class="w-full h-full object-cover" />
+    ${n>1&&h`<button aria-label="Anterior" onClick=${e=>go(e,-1)} class="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/45 text-white"><${Ic} n="left" s=${16}/></button>
+    <button aria-label="Próxima" onClick=${e=>go(e,1)} class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/45 text-white"><${Ic} n="right" s=${16}/></button>
+    <div class="absolute bottom-2 inset-x-0 flex justify-center gap-1.5">${imgs.map((_,k)=>h`<span key=${k} class=${'w-1.5 h-1.5 rounded-full '+(k===cur?'bg-white':'bg-white/50')}></span>`)}</div>`}
+  </div>`;
+}
+const Spec = ({n,v,l}) => h`<span class="inline-flex items-center gap-1.5 text-sm opacity-80" title=${l}><${Ic} n=${n} s=${16}/>${v}</span>`;
+const badgeOf = p => p.status==='Vendido'?'Vendido':p.status==='Reservado'?'Reservado':p.badge;
+
+function Card({p,prof,onOpen}){
+  const msg = prof.msg.replace('{imovel}',p.title);
+  return h`<article class="card flex flex-col">
+    <div class="relative"><${Gallery} imgs=${p.photos.length?p.photos:[ph('#334155','#0f172a','Sem foto')]} />
+      ${badgeOf(p)&&h`<span class="absolute top-3 left-3 bg-gold text-xs font-semibold px-3 py-1">${badgeOf(p)}</span>`}</div>
+    <div class="p-5 flex flex-col gap-3 flex-1">
+      <div><p class="serif text-3xl font-semibold">${brl(p.price)}${p.purpose==='Locação'?h`<span class="text-base font-normal opacity-60"> /mês</span>`:''}</p>
+      <h3 class="font-semibold mt-1 leading-snug">${p.title}</h3>
+      <p class="text-sm opacity-70 inline-flex items-center gap-1 mt-1"><${Ic} n="pin" s=${14}/>${p.hood}, ${p.city}</p></div>
+      <div class="flex flex-wrap gap-x-4 gap-y-1">
+        ${p.beds>0&&h`<${Spec} n="bed" v=${p.beds+' ('+p.suites+' suítes)'} l="Quartos"/>`}
+        ${p.baths>0&&h`<${Spec} n="bath" v=${p.baths} l="Banheiros"/>`}
+        ${p.cars>0&&h`<${Spec} n="car" v=${p.cars} l="Vagas"/>`}
+        <${Spec} n="area" v=${p.area+' m²'} l="Área"/></div>
+      <div class="flex gap-2 mt-auto pt-2">
+        <button class="btn bg-gold flex-1 justify-center" onClick=${()=>onOpen(p)}>Ver detalhes e agendar visita</button>
+        <a class="btn btn-o" aria-label="Chamar no WhatsApp" href=${wa(prof.phone,msg)} target="_blank" rel="noopener"><${Ic} n="wa"/></a></div>
+    </div></article>`;
+}
+
+function Modal({onClose,children,wide}){
+  useEffect(()=>{ const f=e=>e.key==='Escape'&&onClose(); window.addEventListener('keydown',f); return ()=>window.removeEventListener('keydown',f); },[]);
+  return h`<div class="fixed inset-0 z-50 bg-black/60 overflow-y-auto" onClick=${onClose}>
+    <div class=${'card relative mx-auto my-4 sm:my-10 w-[calc(100%-1rem)] '+(wide?'max-w-4xl':'max-w-md')} onClick=${e=>e.stopPropagation()}>
+      <button aria-label="Fechar" class="absolute right-3 top-3 z-10 p-1.5 rounded-full bg-black/50 text-white" onClick=${onClose}><${Ic} n="x" s=${16}/></button>${children}</div></div>`;
+}
+
+function Detail({p,d,onClose,onBook}){
+  const prof = d.profile;
+  const [date,setDate] = useState(''); const [time,setTime] = useState('');
+  const [name,setName] = useState(''); const [phone,setPhone] = useState('');
+  const [done,setDone] = useState(null); const [zoom,setZoom] = useState(false);
+  const slots = useMemo(()=>slotsFor(d,date),[d,date]);
+  const sold = p.status==='Vendido';
+  const submit = () => {
+    if(!name.trim()||phone.replace(/\D/g,'').length<10||!date||!time){ alert('Preencha nome, WhatsApp com DDD, dia e horário.'); return; }
+    onBook({id:uid(),propId:p.id,name:name.trim(),phone,date,time,status:'Pendente',obs:'Solicitado pelo site',src:'site'});
+    setDone({date,time});
+  };
+  const confirmMsg = done && 'Olá Saulo, sou '+name+'. Solicitei visita ao imóvel '+p.title+' em '+fmtD(done.date)+' às '+done.time+'. Poderia confirmar?';
+  return h`<${Modal} onClose=${onClose} wide=${true}>
+    <${Gallery} imgs=${p.photos.length?p.photos:[ph('#334155','#0f172a','Sem foto')]} tall=${true} onZoom=${()=>setZoom(true)} />
+    ${zoom&&h`<div class="fixed inset-0 z-[60] bg-black flex items-center justify-center" onClick=${()=>setZoom(false)}><div class="w-full max-w-5xl"><${Gallery} imgs=${p.photos} /></div></div>`}
+    <div class="p-5 sm:p-8 grid md:grid-cols-5 gap-8">
+      <div class="md:col-span-3">
+        <p class="serif text-4xl font-semibold">${brl(p.price)}</p>
+        <h2 class="serif text-2xl mt-1">${p.title}</h2>
+        <p class="text-sm opacity-70 mt-1 inline-flex items-center gap-1"><${Ic} n="pin" s=${14}/>${p.hood}, ${p.city} · ${p.type} · ${p.purpose}</p>
+        <div class="flex flex-wrap gap-x-5 gap-y-1 my-4">
+          ${p.beds>0&&h`<${Spec} n="bed" v=${p.beds+' quartos ('+p.suites+' suítes)'} l="Quartos"/>`}
+          ${p.baths>0&&h`<${Spec} n="bath" v=${p.baths+' banheiros'} l="Banheiros"/>`}
+          ${p.cars>0&&h`<${Spec} n="car" v=${p.cars+' vagas'} l="Vagas"/>`}
+          <${Spec} n="area" v=${p.area+' m²'} l="Área"/></div>
+        <p class="leading-relaxed opacity-90">${p.desc}</p>
+        <h3 class="serif text-xl mt-6 mb-2">Diferenciais</h3>
+        <div class="flex flex-wrap gap-2">${p.amen.map(a=>h`<span key=${a} class="chip inline-flex items-center gap-1"><span class="gold"><${Ic} n="check" s=${12}/></span>${a}</span>`)}</div>
+      </div>
+      <div class="md:col-span-2 card p-5 h-fit" style=${{borderColor:'var(--g)'}}>
+        <h3 class="serif text-2xl mb-3">Agendar visita</h3>
+        ${sold?h`<p class="text-sm opacity-70">Este imóvel já foi vendido. Fale com ${prof.name} para opções semelhantes.</p>`
+        :done?h`<div><p class="font-semibold">Solicitação enviada para ${fmtD(done.date)} às ${done.time}.</p>
+          <p class="text-sm opacity-70 my-2">Para agilizar, confirme direto com ${prof.name}.</p>
+          <a class="btn bg-gold" target="_blank" rel="noopener" href=${wa(prof.phone,confirmMsg)}><${Ic} n="wa"/>Confirmar via WhatsApp</a></div>`
+        :h`<div>
+          <${Fld} l="Dia"><input type="date" class="inp" min=${iso(0)} value=${date} onChange=${e=>{setDate(e.target.value);setTime('');}} /><//>
+          ${date&&h`<div class="mb-3 flex flex-wrap gap-2">${slots.length?slots.map(t=>h`<button key=${t} class=${'chip '+(time===t?'on':'')} onClick=${()=>setTime(t)}>${t}</button>`):h`<span class="text-sm opacity-70">Sem horários neste dia. Escolha outra data.</span>`}</div>`}
+          <${Fld} l="Seu nome"><input class="inp" value=${name} onChange=${e=>setName(e.target.value)} /><//>
+          <${Fld} l="Seu WhatsApp"><input class="inp" inputmode="tel" placeholder="(11) 99999-9999" value=${phone} onChange=${e=>setPhone(e.target.value)} /><//>
+          <button class="btn bg-gold w-full justify-center" onClick=${submit}>Solicitar agendamento</button></div>`}
+      </div>
+    </div></${Modal}>`;
+}
+
+function Public({d,setD,goAdmin}){
+  const pr = d.profile;
+  const [f,setF] = useState({type:'Todos',purpose:'Todas',hood:'Todos',price:'Todos'});
+  const [open,setOpen] = useState(null);
+  const hoods = ['Todos',...new Set(d.props.map(p=>p.hood))];
+  const bands = {'Todos':[0,1e12],'Até R$ 1 mi':[0,1e6],'R$ 1–3 mi':[1e6,3e6],'R$ 3–6 mi':[3e6,6e6],'Acima de R$ 6 mi':[6e6,1e12]};
+  const list = d.props.filter(p => (f.type==='Todos'||p.type===f.type) && (f.purpose==='Todas'||p.purpose===f.purpose) && (f.hood==='Todos'||p.hood===f.hood) && p.price>=bands[f.price][0] && p.price<=bands[f.price][1] || false).filter(Boolean);
+  const Sel = ({k,opts}) => h`<select aria-label=${k} class="inp !mt-0 !w-auto" value=${f[k]} onChange=${e=>setF({...f,[k]:e.target.value})}>${opts.map(o=>h`<option key=${o}>${o}</option>`)}</select>`;
+  const cur = open && d.props.find(p=>p.id===open);
+  return h`<div>
+    <section style=${{background:'var(--navy)',color:'#F8FAFC'}}>
+      <div class="max-w-6xl mx-auto px-5 py-12 md:py-20 grid md:grid-cols-2 gap-10 items-center">
+        <div class="order-2 md:order-1">
+          <p class="text-sm gold font-semibold">${pr.name} · ${pr.creci}</p>
+          <h1 class="serif text-5xl md:text-7xl font-semibold leading-[1.02] mt-3">${pr.headline}</h1>
+          <p class="mt-5 text-lg opacity-80 max-w-lg">${pr.sub}</p>
+          <p class="mt-4 opacity-65 max-w-lg leading-relaxed">${pr.bio}</p>
+          <div class="flex flex-wrap gap-3 mt-7">
+            <a class="btn bg-gold" target="_blank" rel="noopener" href=${wa(pr.phone,pr.msg.replace('{imovel}','do seu catálogo'))}><${Ic} n="wa"/>Falar diretamente com ${pr.name}</a>
+            <a class="btn btn-o" href="#catalogo">Ver catálogo</a></div>
+        </div>
+        <div class="order-1 md:order-2 relative max-w-sm mx-auto w-full">
+          <div class="absolute inset-0 translate-x-3 translate-y-3 border" style=${{borderColor:'var(--g)'}}></div>
+          <img src=${pr.photo} alt=${'Foto de '+pr.name} class="relative w-full aspect-[4/5] object-cover bg-slate-700" />
+          <span class="absolute -bottom-4 -left-3 bg-gold px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5"><${Ic} n="star" s=${14}/>${pr.creci}</span>
+        </div>
+      </div></section>
+    <section id="catalogo" class="max-w-6xl mx-auto px-5 py-12">
+      <h2 class="serif text-4xl font-semibold">Catálogo selecionado</h2>
+      <div class="flex flex-wrap gap-2 my-6">
+        <${Sel} k="type" opts=${['Todos','Casa em Condomínio','Apartamento','Terreno','Alto Padrão']}/>
+        <${Sel} k="purpose" opts=${['Todas','Venda','Locação']}/>
+        <${Sel} k="hood" opts=${hoods}/>
+        <${Sel} k="price" opts=${Object.keys(bands)}/></div>
+      ${list.length?h`<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">${list.map(p=>h`<${Card} key=${p.id} p=${p} prof=${pr} onOpen=${p=>setOpen(p.id)}/>`)}</div>`
+      :h`<p class="opacity-70 py-10">Nenhum imóvel com esses filtros. Ajuste os filtros ou fale com ${pr.name} para receber opções fora do catálogo.</p>`}
+    </section>
+    <footer style=${{background:'var(--navy)',color:'#cbd5e1'}} class="px-5 py-8 text-sm">
+      <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-3">
+        <span>${pr.name} · ${pr.creci} · ${pr.instagram}</span>
+        <button class="opacity-60 hover:opacity-100 inline-flex items-center gap-1.5" onClick=${goAdmin}><${Ic} n="lock" s=${14}/>Área do Corretor</button></div></footer>
+    ${cur&&h`<${Detail} p=${cur} d=${d} onClose=${()=>setOpen(null)} onBook=${a=>setD({...d,appts:[...d.appts,a]})}/>`}
+  </div>`;
+}
+
+const blank = () => ({id:uid(),title:'',type:'Casa em Condomínio',purpose:'Venda',price:0,hood:'',city:'',beds:0,suites:0,baths:0,cars:0,area:0,badge:'',status:'Disponível',desc:'',amen:[],photos:[]});
+
+function PropForm({init,onSave,onClose}){
+  const [f,setF] = useState({...init,amenTxt:init.amen.join(', ')});
+  const [url,setUrl] = useState('');
+  const set = (k,v) => setF(s=>({...s,[k]:v}));
+  const num = k => h`<input type="number" min="0" class="inp" value=${f[k]} onChange=${e=>set(k,Number(e.target.value))}/>`;
+  const txt = k => h`<input class="inp" value=${f[k]} onChange=${e=>set(k,e.target.value)}/>`;
+  const sel = (k,o) => h`<select class="inp" value=${f[k]} onChange=${e=>set(k,e.target.value)}>${o.map(x=>h`<option key=${x}>${x}</option>`)}</select>`;
+  const cover = i => set('photos',[f.photos[i],...f.photos.filter((_,k)=>k!==i)]);
+  const save = () => {
+    if(!f.title.trim()){ alert('Informe o título do imóvel.'); return; }
+    const {amenTxt,...rest} = f; onSave({...rest,amen:amenTxt.split(',').map(s=>s.trim()).filter(Boolean)});
+  };
+  return h`<${Modal} onClose=${onClose} wide=${true}><div class="p-6">
+    <h3 class="serif text-3xl mb-4">${init.title?'Editar imóvel':'Novo imóvel'}</h3>
+    <div class="grid sm:grid-cols-2 gap-x-4">
+      <div class="sm:col-span-2"><${Fld} l="Título">${txt('title')}<//></div>
+      <${Fld} l="Tipo">${sel('type',['Casa em Condomínio','Apartamento','Terreno','Alto Padrão'])}<//>
+      <${Fld} l="Finalidade">${sel('purpose',['Venda','Locação'])}<//>
+      <${Fld} l="Valor (R$)">${num('price')}<//>
+      <${Fld} l="Status">${sel('status',['Disponível','Reservado','Vendido'])}<//>
+      <${Fld} l="Bairro">${txt('hood')}<//><${Fld} l="Cidade">${txt('city')}<//>
+      <${Fld} l="Quartos">${num('beds')}<//><${Fld} l="Suítes">${num('suites')}<//>
+      <${Fld} l="Banheiros">${num('baths')}<//><${Fld} l="Vagas">${num('cars')}<//>
+      <${Fld} l="Área construída (m²)">${num('area')}<//>
+      <${Fld} l="Selo (ex: Exclusividade)">${txt('badge')}<//>
+      <div class="sm:col-span-2"><${Fld} l="Descrição"><textarea rows="4" class="inp" value=${f.desc} onChange=${e=>set('desc',e.target.value)}></textarea><//></div>
+      <div class="sm:col-span-2"><${Fld} l="Comodidades (separadas por vírgula)"><input class="inp" value=${f.amenTxt} onChange=${e=>set('amenTxt',e.target.value)}/><//></div>
+    </div>
+    <p class="text-sm opacity-70 mb-2">Fotos (a primeira é a capa)</p>
+    <div class="flex flex-wrap gap-3 mb-3">${f.photos.map((s,i)=>h`<div key=${i} class="w-28">
+      <img src=${s} alt="" class="w-28 h-20 object-cover"/>
+      <div class="flex justify-between mt-1 text-xs">${i===0?h`<span class="gold font-semibold">Capa</span>`:h`<button class="underline" onClick=${()=>cover(i)}>Capa</button>`}<button class="text-red-500" onClick=${()=>set('photos',f.photos.filter((_,k)=>k!==i))}>Excluir</button></div></div>`)}</div>
+    <div class="flex flex-wrap gap-2 items-center">
+      <label class="btn btn-o">Enviar fotos<input type="file" accept="image/*" multiple class="hidden" onChange=${e=>readFiles(e.target.files,s=>setF(x=>({...x,photos:[...x.photos,s]})))}/></label>
+      <input class="inp !mt-0 !w-56" placeholder="ou cole a URL da imagem" value=${url} onChange=${e=>setUrl(e.target.value)}/>
+      <button class="btn btn-o" onClick=${()=>{ if(url.trim()){ set('photos',[...f.photos,url.trim()]); setUrl(''); } }}>Adicionar URL</button></div>
+    <div class="flex justify-end gap-2 mt-6"><button class="btn btn-o" onClick=${onClose}>Cancelar</button><button class="btn bg-gold" onClick=${save}>Salvar imóvel</button></div>
+  </div></${Modal}>`;
+}
+
+function PropsTab({d,setD}){
+  const [ed,setEd] = useState(null);
+  const save = p => { const ex = d.props.some(x=>x.id===p.id); setD({...d,props:ex?d.props.map(x=>x.id===p.id?p:x):[p,...d.props]}); setEd(null); };
+  const dup = p => setD({...d,props:[{...p,id:uid(),title:p.title+' (cópia)'},...d.props]});
+  const del = p => { if(confirm('Excluir "'+p.title+'"?')) setD({...d,props:d.props.filter(x=>x.id!==p.id)}); };
+  return h`<div>
+    <button class="btn bg-gold mb-5" onClick=${()=>setEd(blank())}><${Ic} n="plus" s=${16}/>Adicionar novo imóvel</button>
+    <div class="grid gap-3">${d.props.map(p=>h`<div key=${p.id} class="card p-3 flex gap-3 items-center">
+      <img src=${p.photos[0]||ph('#334155','#0f172a','—')} alt="" class="w-24 h-16 object-cover shrink-0"/>
+      <div class="flex-1 min-w-0"><p class="font-semibold truncate">${p.title}</p><p class="text-sm opacity-70">${brl(p.price)} · ${p.hood} · ${p.status}</p></div>
+      <button aria-label="Editar" class="p-2" onClick=${()=>setEd(p)}><${Ic} n="edit"/></button>
+      <button aria-label="Duplicar" class="p-2" onClick=${()=>dup(p)}><${Ic} n="copy"/></button>
+      <button aria-label="Excluir" class="p-2 text-red-500" onClick=${()=>del(p)}><${Ic} n="trash"/></button></div>`)}
+      ${!d.props.length&&h`<p class="opacity-70">Nenhum imóvel cadastrado. Clique em “Adicionar novo imóvel” para começar.</p>`}</div>
+    ${ed&&h`<${PropForm} init=${ed} onSave=${save} onClose=${()=>setEd(null)}/>`}</div>`;
+}
+
+function AgendaTab({d,setD}){
+  const [m,setM] = useState({propId:d.props[0]?d.props[0].id:'',date:'',time:'',name:'',phone:'',obs:''});
+  const setA = (id,k,v) => setD({...d,appts:d.appts.map(a=>a.id===id?{...a,[k]:v}:a)});
+  const sorted = [...d.appts].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const free = slotsFor(d,m.date);
+  const add = () => {
+    if(!m.propId||!m.date||!m.time||!m.name.trim()){ alert('Selecione imóvel, data, horário e informe o cliente.'); return; }
+    if(d.appts.some(a=>a.date===m.date&&a.time===m.time&&a.status!=='Cancelada')){ alert('Conflito: já existe visita neste horário.'); return; }
+    setD({...d,appts:[...d.appts,{...m,id:uid(),status:'Confirmada',src:'manual'}]});
+    setM({...m,date:'',time:'',name:'',phone:'',obs:''});
+  };
+  const toggleDay = i => { const days=d.avail.days.includes(i)?d.avail.days.filter(x=>x!==i):[...d.avail.days,i]; setD({...d,avail:{...d.avail,days}}); };
+  const title = id => (d.props.find(p=>p.id===id)||{title:'Imóvel removido'}).title;
+  return h`<div class="grid lg:grid-cols-5 gap-6">
+    <div class="lg:col-span-3 grid gap-3 content-start">
+      <h3 class="serif text-2xl">Visitas agendadas</h3>
+      ${sorted.map(a=>h`<div key=${a.id} class="card p-4">
+        <div class="flex justify-between gap-3 flex-wrap"><div><p class="font-semibold">${a.name}</p><p class="text-sm opacity-70">${title(a.propId)}</p>
+          <p class="text-sm mt-1">${fmtD(a.date)} às ${a.time}${a.obs?' · '+a.obs:''}</p></div>
+          <div class="flex items-start gap-2">
+            <select aria-label="Status" class="inp !mt-0 !w-auto" value=${a.status} onChange=${e=>setA(a.id,'status',e.target.value)}>${STATUS.map(s=>h`<option key=${s}>${s}</option>`)}</select>
+            ${a.phone&&h`<a class="btn btn-o" aria-label="Conversar no WhatsApp" target="_blank" rel="noopener" href=${wa(a.phone,'Olá '+a.name+', aqui é o Saulo Carlos sobre sua visita em '+fmtD(a.date)+' às '+a.time+'.')}><${Ic} n="wa" s=${16}/></a>`}
+            <button aria-label="Excluir" class="p-2 text-red-500" onClick=${()=>confirm('Excluir agendamento?')&&setD({...d,appts:d.appts.filter(x=>x.id!==a.id)})}><${Ic} n="trash" s=${16}/></button></div></div></div>`)}
+      ${!sorted.length&&h`<p class="opacity-70">Nenhuma visita agendada ainda.</p>`}</div>
+    <div class="lg:col-span-2 grid gap-6 content-start">
+      <div class="card p-4"><h3 class="serif text-2xl mb-3">Agendamento manual</h3>
+        <${Fld} l="Imóvel"><select class="inp" value=${m.propId} onChange=${e=>setM({...m,propId:e.target.value})}>${d.props.map(p=>h`<option key=${p.id} value=${p.id}>${p.title}</option>`)}</select><//>
+        <${Fld} l="Data"><input type="date" class="inp" value=${m.date} onChange=${e=>setM({...m,date:e.target.value,time:''})}/><//>
+        ${m.date&&h`<div class="flex flex-wrap gap-2 mb-3">${free.length?free.map(t=>h`<button key=${t} class=${'chip '+(m.time===t?'on':'')} onClick=${()=>setM({...m,time:t})}>${t}</button>`):h`<span class="text-sm opacity-70">Sem horários livres neste dia.</span>`}</div>`}
+        <${Fld} l="Cliente"><input class="inp" value=${m.name} onChange=${e=>setM({...m,name:e.target.value})}/><//>
+        <${Fld} l="WhatsApp"><input class="inp" value=${m.phone} onChange=${e=>setM({...m,phone:e.target.value})}/><//>
+        <${Fld} l="Observações"><input class="inp" value=${m.obs} onChange=${e=>setM({...m,obs:e.target.value})}/><//>
+        <button class="btn bg-gold" onClick=${add}>Registrar visita</button></div>
+      <div class="card p-4"><h3 class="serif text-2xl mb-3">Disponibilidade</h3>
+        <div class="flex flex-wrap gap-2 mb-3">${DIAS.map((n,i)=>h`<button key=${n} class=${'chip '+(d.avail.days.includes(i)?'on':'')} onClick=${()=>toggleDay(i)}>${n}</button>`)}</div>
+        <${Fld} l="Horários (separados por vírgula)"><input class="inp" value=${d.avail.hours.join(', ')} onChange=${e=>setD({...d,avail:{...d.avail,hours:e.target.value.split(',').map(s=>s.trim()).filter(Boolean)}})}/><//></div>
+    </div></div>`;
+}
+
+function ProfileTab({d,setD}){
+  const pr = d.profile; const up = (k,v) => setD({...d,profile:{...pr,[k]:v}});
+  const inp = (k,l) => h`<${Fld} l=${l}><input class="inp" value=${pr[k]} onChange=${e=>up(k,e.target.value)}/><//>`;
+  return h`<div class="card p-5 max-w-2xl">
+    <div class="flex items-center gap-4 mb-5"><img src=${pr.photo} alt="" class="w-20 h-24 object-cover"/>
+      <label class="btn btn-o">Enviar foto de perfil<input type="file" accept="image/*" class="hidden" onChange=${e=>readFiles(e.target.files,s=>up('photo',s))}/></label></div>
+    <div class="grid sm:grid-cols-2 gap-x-4">${inp('name','Nome de exibição')}${inp('creci','CRECI')}${inp('phone','WhatsApp oficial (com DDI, ex: 5511999999999)')}${inp('instagram','Instagram')}
+      <div class="sm:col-span-2">${inp('headline','Headline da capa')}${inp('sub','Subtítulo')}</div>
+      <div class="sm:col-span-2"><${Fld} l="Sobre mim"><textarea rows="4" class="inp" value=${pr.bio} onChange=${e=>up('bio',e.target.value)}></textarea><//></div>
+      <div class="sm:col-span-2">${inp('msg','Mensagem padrão do WhatsApp (use {imovel} para o nome do imóvel)')}</div>
+      <${Fld} l="Cor de destaque"><input type="color" class="inp !p-1 h-10" value=${pr.gold} onChange=${e=>up('gold',e.target.value)}/><//></div>
+    <button class="btn btn-o mt-2" onClick=${()=>confirm('Restaurar dados de exemplo? Suas edições serão perdidas.')&&setD(seed())}>Restaurar dados de exemplo</button></div>`;
+}
+
+function Admin({d,setD,exit}){
+  const [tab,setTab] = useState('imoveis');
+  const tabs = [['imoveis','Imóveis'],['agenda','Agenda de visitas'],['perfil','Perfil e site']];
+  const pend = d.appts.filter(a=>a.status==='Pendente').length;
+  return h`<div class="max-w-6xl mx-auto px-5 py-6">
+    <div class="flex justify-between items-center flex-wrap gap-3 mb-6">
+      <h1 class="serif text-4xl font-semibold">Painel de ${d.profile.name}</h1>
+      <button class="btn btn-o" onClick=${exit}>Ver vitrine pública</button></div>
+    <div class="flex gap-2 mb-6 overflow-x-auto">${tabs.map(([k,l])=>h`<button key=${k} class=${'chip whitespace-nowrap '+(tab===k?'on':'')} onClick=${()=>setTab(k)}>${l}${k==='agenda'&&pend?' ('+pend+' pendente'+(pend>1?'s':'')+')':''}</button>`)}</div>
+    ${tab==='imoveis'&&h`<${PropsTab} d=${d} setD=${setD}/>`}
+    ${tab==='agenda'&&h`<${AgendaTab} d=${d} setD=${setD}/>`}
+    ${tab==='perfil'&&h`<${ProfileTab} d=${d} setD=${setD}/>`}</div>`;
+}
+
+function App(){
+  const [d,setD] = useStore();
+  const [view,setView] = useState('pub'); const [gate,setGate] = useState(false); const [pw,setPw] = useState('');
+  useEffect(()=>{ window.scrollTo(0,0); },[view]);
+  const enter = () => { if(pw==='1234'){ setGate(false); setPw(''); setView('admin'); } else alert('Senha incorreta.'); };
+  return h`<div style=${{'--g':d.profile.gold}}>
+    ${view==='pub'?h`<${Public} d=${d} setD=${setD} goAdmin=${()=>setGate(true)}/>`:h`<${Admin} d=${d} setD=${setD} exit=${()=>setView('pub')}/>`}
+    ${gate&&h`<${Modal} onClose=${()=>setGate(false)}><div class="p-6"><h3 class="serif text-2xl mb-3">Área do Corretor</h3>
+      <${Fld} l="Senha (demonstração: 1234)"><input type="password" autofocus class="inp" value=${pw} onChange=${e=>setPw(e.target.value)} onKeyDown=${e=>e.key==='Enter'&&enter()}/><//>
+      <button class="btn bg-gold" onClick=${enter}>Entrar</button></div></${Modal}>`}
+  </div>`;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h`<${App}/>`);
+</script>
+</body>
+</html>
